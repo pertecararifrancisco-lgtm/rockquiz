@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es-AR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rock Nacional 100</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1b1464;--ink:#fff;--pink:#ff4fa3;--sun:#ffe23d;--ok:#3ee089}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:20px}
+h1{font:clamp(3rem,17vw,5rem)/.95 Anton,Impact,sans-serif;background:var(--sun);color:var(--bg);padding:14px;transform:rotate(-2deg)}
+h2{font:1.6rem Anton,Impact,sans-serif}
+button,select,.btn{display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:14px;border:2px solid var(--ink);background:none;color:inherit;font:700 1rem Archivo,sans-serif;text-align:left;cursor:pointer}
+option{color:#000}
+.main{background:var(--pink);border-color:var(--pink);color:var(--bg)}
+.ok{background:var(--ok);color:var(--bg)}.bad{background:var(--pink);color:var(--bg)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sun)}
+a{color:var(--sun)}meter{width:100%}
+</style></head><body><main id="app"></main>
+<script id="songs">
+// [título, artista, pista original (sin versos de la letra)], ordenadas por popularidad estimada
+window.SONGS = [
+["De música ligera","Soda Stereo","Cierra la era de Canción animal y fue el adiós del trío en River"],
+["Ji ji ji","Los Redondos","De Oktubre; desata el pogo más famoso del país"],
+["Persiana americana","Soda Stereo","Un mirón y su objeto de deseo, del disco Signos"],
+["Lamento boliviano","Enanitos Verdes","Versión mendocina de un tema de Alcohol Etílico, convertida en himno"],
+["Mil horas","Los Abuelos de la Nada","Compuesta por un joven Calamaro: una larga espera bajo la lluvia"],
+["Flaca","Andrés Calamaro","Balada de desamor del disco Alta suciedad"],
+["Muchacha (ojos de papel)","Almendra","Spinetta adolescente le canta con ternura a una chica, en 1969"],
+["La balsa","Los Gatos","El simple de 1967 que fundó el movimiento; nació con Tanguito"],
+["Rasguña las piedras","Sui Generis","Alguien encerrado a quien hay que llegar, del disco Confesiones de invierno"],
+["Seminare","Serú Girán","Joya del primer disco del cuarteto de García y Lebón"],
+["El amor después del amor","Fito Páez","Da nombre a uno de los discos más vendidos del rock argentino"],
+["En la ciudad de la furia","Soda Stereo","Un hombre alado sobrevuela Buenos Aires"],
+["Matador","Los Fabulosos Cadillacs","Candombe combativo sobre un perseguido del barrio Barracas"],
+["Los dinosaurios","Charly García","Sobre las desapariciones, editada en Clics modernos"],
+["Sólo le pido a Dios","León Gieco","Un ruego contra la indiferencia y la guerra"],
+["Canción para mi muerte","Sui Generis","Abre el camino del dúo en el disco Vida"],
+["Cuando pase el temblor","Soda Stereo","Su video se filmó en el Pucará de Tilcara"],
+["Mariposa tecknicolor","Fito Páez","Postales de infancia rosarina en Circo beat"],
+["Nos siguen pegando abajo","Charly García","Ritmo bailable y represión nocturna, de 1983"],
+["Yendo de la cama al living","Charly García","El encierro doméstico que da nombre a su debut solista"],
+["Tratame suavemente","Soda Stereo","Escrita por Daniel Melero, incluida en el primer disco del trío"],
+["Crimen","Gustavo Cerati","Balada de celos y policial negro, de Ahí vamos"],
+["Sin documentos","Los Rodríguez","Rumba rockera de la banda hispanoargentina"],
+["El farolito","Los Piojos","Fiesta rioplatense del disco 3er arco"],
+["11 y 6","Fito Páez","Historia de dos chicos de la calle que se enamoran"],
+["Promesas sobre el bidet","Charly García","Intimidad y paranoia en Piano bar"],
+["Mañana en el Abasto","Sumo","Luca retrata el barrio porteño en After chabón"],
+["El oso","Moris","Fábula de un animal de circo que recupera la libertad"],
+["Jugo de tomate frío","Manal","Blues fundacional sobre qué hay que tener en las venas"],
+["Puente","Gustavo Cerati","Canción luminosa del disco Bocanada"]
+];
+</script>
+<script src="previews.js" onerror="window.PREVIEWS={}"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+const CFG={GOOGLE_CLIENT_ID:"",APPS_SCRIPT_URL:"",MAREA:"https://francisco-lgtm.github.io/marea/"};
+const app=document.getElementById("app"),P=window.PREVIEWS||{};
+const songs=SONGS.map(([t,a,c],i)=>({t,a,c,pop:99-Math.round(i*79/99),level:Math.min(7,Math.floor(i/15)+1),p:P[t+"|"+a]}));
+let user={name:"Invitado"},token=null,mode="audio",G,timer,audio=new Audio();
+const load=()=>{try{return JSON.parse(localStorage.rock100)||{}}catch{return{}}};
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function el(tag,text,fn,cls){const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;if(cls)e.className=cls;app.append(e);return e}
+function clear(){clearInterval(timer);audio.pause();app.innerHTML=""}
+function marea(){const a=el("a","¿Un recreo? Probá Marea");a.href=CFG.MAREA;a.target="_blank";a.rel="noopener"}
+
+function auth(){clear();el("h1","Rock Nacional 100");el("p","Reconocé el tema por el audio o por la pista.");
+  if(CFG.GOOGLE_CLIENT_ID&&window.google){const d=el("div","");
+    google.accounts.id.initialize({client_id:CFG.GOOGLE_CLIENT_ID,callback:r=>{token=r.credential;
+      const b=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+      user=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));menu()}});
+    google.accounts.id.renderButton(d,{theme:"outline",width:280})}
+  el("button","Entrar como invitado",menu,"main")}
+
+function menu(){clear();el("h2","Hola, "+user.name);
+  const s=el("select","");s.setAttribute("aria-label","Modo");
+  [["audio","Intro (15 segundos)"],["mix","Mixto"],["letra","Solo pistas de letra"]].forEach(([v,n])=>s.add(new Option(n,v)));
+  s.value=mode;s.onchange=()=>mode=s.value;
+  const rec=load();
+  for(let l=1;l<=Math.ceil(songs.length/15);l++)el("button",`Nivel ${l}${rec[l]?` (récord ${rec[l]})`:""}`,()=>start(l),"main");
+  el("button","Catálogo y previews",catalog);marea()}
+
+function catalog(){clear();el("button","Volver",menu);
+  songs.forEach(s=>{const b=el("button",`${s.t}, ${s.a}${s.p?" ▶":""}`,()=>{if(s.p){audio.src=s.p.url;audio.play()}});
+    if(s.p){const a=el("a","Escuchar en Apple Music");a.href=s.p.link;a.target="_blank"}})}
+
+function start(level){let list=songs.filter(s=>s.level===level);
+  if(!list.length)return;
+  G={level,list:mix(list),i:0,score:0,hits:0,streak:0,best:0,marks:""};round()}
+
+function round(){clear();const s=G.list[G.i];let left=15,hint=0,done=false;
+  const isAudio=s.p&&(mode==="audio"||(mode==="mix"&&Math.random()<.5));
+  el("p",`Tema ${G.i+1} de ${G.list.length}. Puntos: ${G.score}. Racha: ${G.streak}`);
+  const m=el("meter","");m.max=15;m.value=15;
+  if(isAudio){audio.src=s.p.url;const play=()=>audio.play().catch(()=>{});el("button","Reproducir audio",play,"main");play()}
+  else{if(mode==="audio")el("p","Este tema todavía no tiene audio.");el("h2",s.c)}
+  const opts=mix([s,...mix(songs.filter(x=>x!==s)).slice(0,3)]);
+  const btns=opts.map(o=>el("button",`${o.t}, ${o.a}`,()=>answer(o)));
+  const h=el("button","Pista: quitar dos opciones (−40)",()=>{hint=40;h.disabled=true;
+    mix(btns.filter((_,k)=>opts[k]!==s)).slice(0,2).forEach(b=>b.disabled=true)});
+  el("button","Abandonar",menu);
+  const tick=()=>{clearInterval(timer);timer=setInterval(()=>{m.value=--left;if(left<=0)answer(null)},1000)};
+  audio.onplaying=null;if(isAudio)audio.onplaying=()=>{audio.onplaying=null;if(!done)tick()};else tick();
+  function answer(o){if(done)return;done=true;clearInterval(timer);audio.pause();h.disabled=true;
+    btns.forEach((b,k)=>{b.disabled=true;if(opts[k]===s)b.className="ok";else if(opts[k]===o)b.className="bad"});
+    let msg=`Era ${s.t}, de ${s.a}.`;
+    if(o===s){G.streak++;G.hits++;G.best=Math.max(G.best,G.streak);
+      const dm=Number((1+(100-s.pop)/100).toFixed(2)),sm=Math.min(3,1+Math.floor(Math.max(0,G.streak-1)/2));
+      const pts=Math.round((100+left*5-hint)*dm*sm);G.score+=pts;msg=`¡Bien! +${pts}`;G.marks+="🟩"}
+    else{G.streak=0;G.marks+="🟥"}
+    el("h2",msg).setAttribute("role","status");
+    el("button","Siguiente",()=>++G.i<G.list.length?round():end(),"main").scrollIntoView()}}
+
+function end(){clear();const rec=load();rec[G.level]=Math.max(rec[G.level]||0,G.score);
+  try{localStorage.rock100=JSON.stringify(rec)}catch{}
+  el("h1",G.score+" puntos");el("p",`Aciertos: ${G.hits}/${G.list.length}. Mejor racha: ${G.best}.`);el("p",G.marks);
+  const c=el("button","Copiar resultado",()=>navigator.clipboard.writeText(`Rock Nacional 100, nivel ${G.level}\n${G.score} puntos\n${G.marks}`).then(()=>c.textContent="Resultado copiado",()=>c.textContent="No se pudo copiar"),"main");
+  if(token&&CFG.APPS_SCRIPT_URL)fetch(CFG.APPS_SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({token,level:G.level,score:G.score,hits:G.hits})}).catch(()=>{});
+  el("button","Volver al menú",menu);marea()}
+
+onload=auth;
+</script></body></html>
